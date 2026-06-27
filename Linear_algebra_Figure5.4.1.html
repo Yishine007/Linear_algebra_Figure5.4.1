@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图5.4.1 坐标变换的几何意义</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        :root {
+            --ink: #172033;
+            --panel: #ffffff;
+            --paper: #f7f9fc;
+            --line: #d9e1ec;
+            --navy: #18315d;
+            --teal: #1c9aa2;
+            --red: #d84534;
+            --blue: #2f80c9;
+            --green: #2f9d68;
+            --violet: #8f4fb3;
+            --gold: #d79a21;
+            --muted: #64748b;
+            --shadow: 0 12px 28px rgba(23, 32, 51, 0.14);
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                linear-gradient(135deg, rgba(24, 49, 93, 0.96), rgba(28, 154, 162, 0.84)),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 38px),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 38px);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 20px 24px 18px;
+            text-align: center;
+            color: #fff;
+            background: rgba(10, 25, 47, 0.38);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: clamp(1.7rem, 3vw, 2.45rem);
+            line-height: 1.2;
+            margin-bottom: 10px;
+            font-weight: 760;
+            letter-spacing: 0;
+        }
+
+        .subtitle {
+            max-width: 1040px;
+            margin: 0 auto;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: clamp(0.98rem, 1.6vw, 1.16rem);
+            line-height: 1.65;
+        }
+
+        .layout {
+            width: min(1520px, 100%);
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: minmax(270px, 340px) minmax(0, 1fr) minmax(280px, 360px);
+            gap: 20px;
+            flex: 1;
+        }
+
+        .panel,
+        .stage {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.58);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .panel {
+            padding: 20px;
+            align-self: start;
+        }
+
+        .panel h2 {
+            font-size: 1.16rem;
+            color: var(--navy);
+            margin-bottom: 14px;
+        }
+
+        .field {
+            margin: 16px 0;
+        }
+
+        .field label {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: #27364c;
+            font-size: 0.98rem;
+            margin-bottom: 8px;
+        }
+
+        .value-pill {
+            min-width: 64px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #eef3f8;
+            color: var(--navy);
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--teal);
+        }
+
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .control-btn {
+            min-height: 42px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 720;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(28, 154, 162, 0.7);
+            box-shadow: 0 7px 16px rgba(23, 32, 51, 0.12);
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, var(--navy), var(--teal));
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .stage {
+            min-width: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stage-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px 0;
+            align-items: flex-start;
+        }
+
+        .stage-title h2 {
+            font-size: 1.28rem;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .stage-title p {
+            color: var(--muted);
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .formula-box {
+            min-width: 255px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #f4f7fb;
+            border: 1px solid var(--line);
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1.03rem;
+            color: var(--navy);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            height: min(68vh, 650px);
+            min-height: 470px;
+            margin: 12px 18px 18px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--paper);
+            border: 1px solid var(--line);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .hint {
+            position: absolute;
+            left: 14px;
+            bottom: 12px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.84);
+            color: #344256;
+            border: 1px solid rgba(217, 225, 236, 0.9);
+            font-size: 0.86rem;
+            pointer-events: none;
+        }
+
+        .readout-box {
+            padding: 13px 14px;
+            border-radius: 8px;
+            background: #f7fafc;
+            border: 1px solid var(--line);
+            margin-bottom: 12px;
+        }
+
+        .readout-box strong {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--navy);
+            font-size: 0.98rem;
+        }
+
+        .readout-box p {
+            color: #3a4a5f;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .math {
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1.02rem;
+        }
+
+        .legend {
+            display: grid;
+            gap: 9px;
+            margin-top: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #344256;
+            font-size: 0.94rem;
+        }
+
+        .swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .swatch.old { background: var(--navy); }
+        .swatch.new { background: var(--teal); }
+        .swatch.vector { background: var(--red); }
+        .swatch.proj { background: var(--gold); }
+        .swatch.arc { background: var(--violet); }
+
+        .footer {
+            padding: 14px 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.84);
+            background: rgba(10, 25, 47, 0.42);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 1180px) {
+            .layout {
+                grid-template-columns: 310px 1fr;
+            }
+
+            .panel.right {
+                grid-column: 1 / -1;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 14px;
+            }
+
+            .panel.right h2,
+            .panel.right .legend {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 860px) {
+            .layout {
+                grid-template-columns: 1fr;
+                padding: 14px;
+                gap: 14px;
+            }
+
+            .stage-top {
+                flex-direction: column;
+            }
+
+            .formula-box {
+                width: 100%;
+                min-width: 0;
+                white-space: normal;
+            }
+
+            .canvas-wrap {
+                height: 60vh;
+                min-height: 390px;
+                margin: 12px 12px 14px;
+            }
+
+            .panel.right {
+                display: block;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .header {
+                padding: 16px 14px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .canvas-wrap {
+                min-height: 340px;
+            }
+
+            .button-row {
+                grid-template-columns: 1fr;
+            }
+
+            .hint {
+                right: 10px;
+                font-size: 0.78rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>图 5.4.1 坐标变换的几何意义</h1>
+        <p class="subtitle">同一个向量 v 不变；改变的是描述它的基。标准基 e1,e2 旋转角 θ 后得到新基 e1',e2'，于是坐标由 (a,b) 变为 (a',b')。</p>
+    </header>
+
+    <main class="layout">
+        <section class="panel">
+            <h2>参数控制</h2>
+            <div class="field">
+                <label for="theta">旋转角 θ <span class="value-pill" id="thetaValue">35°</span></label>
+                <input id="theta" type="range" min="-60" max="75" value="35" step="1">
+            </div>
+            <div class="field">
+                <label for="a">标准坐标 a <span class="value-pill" id="aValue">2.40</span></label>
+                <input id="a" type="range" min="-2.8" max="3.2" value="2.4" step="0.05">
+            </div>
+            <div class="field">
+                <label for="b">标准坐标 b <span class="value-pill" id="bValue">1.70</span></label>
+                <input id="b" type="range" min="-2.4" max="3.0" value="1.7" step="0.05">
+            </div>
+            <div class="button-row">
+                <button class="control-btn primary" id="playBtn">播放</button>
+                <button class="control-btn" id="resetBtn">重置</button>
+            </div>
+        </section>
+
+        <section class="stage" aria-label="坐标变换图形">
+            <div class="stage-top">
+                <div class="stage-title">
+                    <h2>同一向量在两组基下的坐标</h2>
+                    <p>黑色坐标轴为标准基，青色坐标轴为旋转后的新基；虚线分别表示旧坐标和新坐标的分解。</p>
+                </div>
+                <div class="formula-box" id="formulaBox">[v]_E = P[v]_{E'}</div>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="graph" aria-label="坐标变换的几何意义图"></canvas>
+                <div class="hint">调节 θ、a、b，观察 v 不变而坐标改变</div>
+            </div>
+        </section>
+
+        <section class="panel right">
+            <h2>当前读数</h2>
+            <div class="readout-box">
+                <strong>标准坐标</strong>
+                <p class="math" id="oldCoord">[v]_E = (2.40, 1.70)</p>
+            </div>
+            <div class="readout-box">
+                <strong>新基坐标</strong>
+                <p class="math" id="newCoord">[v]_{E'} = (2.94, 0.02)</p>
+            </div>
+            <div class="readout-box">
+                <strong>过渡矩阵</strong>
+                <p class="math" id="matrixReadout">P = [[cosθ, -sinθ], [sinθ, cosθ]]</p>
+            </div>
+            <div class="readout-box">
+                <strong>几何含义</strong>
+                <p id="meaningReadout">新坐标轴转动后，同一个几何向量 v 的坐标数值随之改变。</p>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item"><span class="swatch old"></span>标准基 e1,e2 与旧坐标 a,b</div>
+                <div class="legend-item"><span class="swatch new"></span>新基 e1',e2' 与新坐标 a',b'</div>
+                <div class="legend-item"><span class="swatch vector"></span>向量 v</div>
+                <div class="legend-item"><span class="swatch proj"></span>坐标投影辅助线</div>
+                <div class="legend-item"><span class="swatch arc"></span>旋转角 θ</div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">线性代数动态演示 | 第五章 线性空间 | 图 5.4.1</footer>
+
+    <script>
+        const canvas = document.getElementById("graph");
+        const ctx = canvas.getContext("2d");
+        const thetaInput = document.getElementById("theta");
+        const aInput = document.getElementById("a");
+        const bInput = document.getElementById("b");
+        const thetaValue = document.getElementById("thetaValue");
+        const aValue = document.getElementById("aValue");
+        const bValue = document.getElementById("bValue");
+        const playBtn = document.getElementById("playBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const oldCoord = document.getElementById("oldCoord");
+        const newCoord = document.getElementById("newCoord");
+        const matrixReadout = document.getElementById("matrixReadout");
+        const meaningReadout = document.getElementById("meaningReadout");
+
+        const colors = {
+            ink: "#172033",
+            grid: "#d9e1ec",
+            old: "#18315d",
+            new: "#1c9aa2",
+            vector: "#d84534",
+            projection: "#d79a21",
+            arc: "#8f4fb3",
+            softNew: "rgba(28, 154, 162, 0.18)",
+            softOld: "rgba(24, 49, 93, 0.15)"
+        };
+
+        const state = {
+            thetaDeg: Number(thetaInput.value),
+            a: Number(aInput.value),
+            b: Number(bInput.value),
+            playing: false,
+            time: 0,
+            lastTime: 0
+        };
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const ratio = window.devicePixelRatio || 1;
+            canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+            canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        }
+
+        function format(value) {
+            const rounded = Math.abs(value) < 0.005 ? 0 : value;
+            return rounded.toFixed(2);
+        }
+
+        function thetaRad() {
+            return state.thetaDeg * Math.PI / 180;
+        }
+
+        function basis() {
+            const t = thetaRad();
+            return {
+                e1: [1, 0],
+                e2: [0, 1],
+                ep1: [Math.cos(t), Math.sin(t)],
+                ep2: [-Math.sin(t), Math.cos(t)]
+            };
+        }
+
+        function newCoordinates() {
+            const t = thetaRad();
+            const c = Math.cos(t);
+            const s = Math.sin(t);
+            return {
+                ap: c * state.a + s * state.b,
+                bp: -s * state.a + c * state.b
+            };
+        }
+
+        function vecAdd(u, v) {
+            return [u[0] + v[0], u[1] + v[1]];
+        }
+
+        function vecScale(k, v) {
+            return [k * v[0], k * v[1]];
+        }
+
+        function viewBox() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            const scale = Math.min(w, h) / 7.1;
+            return {
+                w,
+                h,
+                scale,
+                ox: w * 0.38,
+                oy: h * 0.68
+            };
+        }
+
+        function toPx(point, box) {
+            return {
+                x: box.ox + point[0] * box.scale,
+                y: box.oy - point[1] * box.scale
+            };
+        }
+
+        function drawArrow(x1, y1, x2, y2, color, width = 3, dash = []) {
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const head = 12;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.setLineDash(dash);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawVector(point, color, label, box, width = 3) {
+            const o = toPx([0, 0], box);
+            const p = toPx(point, box);
+            drawArrow(o.x, o.y, p.x, p.y, color, width);
+            drawLabel(label, p.x + 8, p.y - 10, color);
+        }
+
+        function drawLine(p1, p2, color, box, width = 1.5, dash = []) {
+            const a = toPx(p1, box);
+            const b = toPx(p2, box);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.setLineDash(dash);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawLabel(text, x, y, color, align = "left") {
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.font = "bold 16px Cambria Math, Times New Roman, Microsoft YaHei, serif";
+            ctx.textAlign = align;
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, x, y);
+            ctx.restore();
+        }
+
+        function drawGrid(box) {
+            ctx.fillStyle = "#f7f9fc";
+            ctx.fillRect(0, 0, box.w, box.h);
+            ctx.save();
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1;
+            for (let i = -4; i <= 5; i++) {
+                drawLine([i, -3.2], [i, 4.1], colors.grid, box, 1);
+                drawLine([-3.2, i], [4.8, i], colors.grid, box, 1);
+            }
+            ctx.restore();
+        }
+
+        function drawAxes(box) {
+            const axisLen = 4.7;
+            const oldX1 = toPx([-2.8, 0], box);
+            const oldX2 = toPx([axisLen, 0], box);
+            const oldY1 = toPx([0, -2.5], box);
+            const oldY2 = toPx([0, 4.2], box);
+            drawArrow(oldX1.x, oldX1.y, oldX2.x, oldX2.y, colors.old, 2.2);
+            drawArrow(oldY1.x, oldY1.y, oldY2.x, oldY2.y, colors.old, 2.2);
+            drawLabel("x", oldX2.x - 8, oldX2.y - 18, colors.old);
+            drawLabel("y", oldY2.x + 12, oldY2.y + 8, colors.old);
+
+            const { ep1, ep2 } = basis();
+            const xp1 = toPx(vecScale(-2.5, ep1), box);
+            const xp2 = toPx(vecScale(4.6, ep1), box);
+            const yp1 = toPx(vecScale(-2.0, ep2), box);
+            const yp2 = toPx(vecScale(3.6, ep2), box);
+            drawArrow(xp1.x, xp1.y, xp2.x, xp2.y, colors.new, 2.2);
+            drawArrow(yp1.x, yp1.y, yp2.x, yp2.y, colors.new, 2.2);
+            drawLabel("x'", xp2.x - 6, xp2.y - 18, colors.new);
+            drawLabel("y'", yp2.x + 8, yp2.y - 4, colors.new);
+        }
+
+        function drawCoordinateGuides(box) {
+            const v = [state.a, state.b];
+            const { ep1, ep2 } = basis();
+            const { ap, bp } = newCoordinates();
+            const oldA = [state.a, 0];
+            const oldB = [0, state.b];
+            const oldCorner = [state.a, state.b];
+            const newA = vecScale(ap, ep1);
+            const newB = vecScale(bp, ep2);
+
+            drawLine(oldA, oldCorner, colors.old, box, 1.4, [4, 5]);
+            drawLine(oldB, oldCorner, colors.old, box, 1.4, [4, 5]);
+            drawLine([0, 0], oldA, colors.old, box, 3);
+            drawLine([0, 0], oldB, colors.old, box, 3);
+
+            drawLine(newA, oldCorner, colors.new, box, 1.4, [4, 5]);
+            drawLine(newB, oldCorner, colors.new, box, 1.4, [4, 5]);
+            drawLine([0, 0], newA, colors.new, box, 3);
+            drawLine([0, 0], newB, colors.new, box, 3);
+
+            labelOnPoint("a", [state.a * 0.55, -0.18], colors.old, box);
+            labelOnPoint("b", [-0.18, state.b * 0.55], colors.old, box, "right");
+            labelOnPoint("a'", vecScale(0.55 * ap, ep1), colors.new, box);
+            labelOnPoint("b'", vecScale(0.55 * bp, ep2), colors.new, box, "right");
+        }
+
+        function labelOnPoint(text, point, color, box, align = "left") {
+            const p = toPx(point, box);
+            drawLabel(text, p.x + (align === "right" ? -8 : 8), p.y - 9, color, align);
+        }
+
+        function drawBasisVectors(box) {
+            const { e1, e2, ep1, ep2 } = basis();
+            drawVector(vecScale(1, e1), colors.old, "e1", box, 3);
+            drawVector(vecScale(1, e2), colors.old, "e2", box, 3);
+            drawVector(vecScale(1, ep1), colors.new, "e1'", box, 3);
+            drawVector(vecScale(1, ep2), colors.new, "e2'", box, 3);
+        }
+
+        function drawTheta(box) {
+            const t = thetaRad();
+            const r = 0.68 * box.scale;
+            const o = toPx([0, 0], box);
+            ctx.save();
+            ctx.strokeStyle = colors.arc;
+            ctx.fillStyle = colors.arc;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (t >= 0) ctx.arc(o.x, o.y, r, 0, -t, true);
+            else ctx.arc(o.x, o.y, r, 0, -t, false);
+            ctx.stroke();
+            ctx.font = "bold 18px Cambria Math, Times New Roman, serif";
+            const mid = -t / 2;
+            ctx.fillText("θ", o.x + Math.cos(mid) * (r + 16), o.y + Math.sin(mid) * (r + 16));
+            ctx.restore();
+        }
+
+        function updateReadouts() {
+            const { ap, bp } = newCoordinates();
+            const t = thetaRad();
+            const c = Math.cos(t);
+            const s = Math.sin(t);
+            oldCoord.textContent = `[v]_E = (${format(state.a)}, ${format(state.b)})`;
+            newCoord.textContent = `[v]_{E'} = (${format(ap)}, ${format(bp)})`;
+            matrixReadout.textContent = `P = [[${format(c)}, ${format(-s)}], [${format(s)}, ${format(c)}]],  [v]_E = P[v]_{E'}`;
+            meaningReadout.textContent = `v = ${format(state.a)}e1 + ${format(state.b)}e2 = ${format(ap)}e1' + ${format(bp)}e2'。`;
+        }
+
+        function syncInputs() {
+            thetaInput.value = String(state.thetaDeg);
+            aInput.value = String(state.a);
+            bInput.value = String(state.b);
+            thetaValue.textContent = `${Math.round(state.thetaDeg)}°`;
+            aValue.textContent = format(state.a);
+            bValue.textContent = format(state.b);
+        }
+
+        function render() {
+            const box = viewBox();
+            ctx.clearRect(0, 0, box.w, box.h);
+            drawGrid(box);
+            drawAxes(box);
+            drawCoordinateGuides(box);
+            drawBasisVectors(box);
+            drawTheta(box);
+            drawVector([state.a, state.b], colors.vector, "v", box, 4);
+            const origin = toPx([0, 0], box);
+            ctx.save();
+            ctx.fillStyle = colors.ink;
+            ctx.beginPath();
+            ctx.arc(origin.x, origin.y, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            drawLabel("O", origin.x - 8, origin.y + 18, colors.ink, "right");
+            updateReadouts();
+        }
+
+        function tick(time) {
+            if (!state.lastTime) state.lastTime = time;
+            const delta = Math.min(60, time - state.lastTime) / 1000;
+            state.lastTime = time;
+            if (state.playing) {
+                state.time += delta;
+                state.thetaDeg = 35 + 28 * Math.sin(state.time * 0.75);
+                state.a = 2.25 + 0.65 * Math.cos(state.time * 0.52);
+                state.b = 1.45 + 0.72 * Math.sin(state.time * 0.61);
+                syncInputs();
+            }
+            render();
+            requestAnimationFrame(tick);
+        }
+
+        [thetaInput, aInput, bInput].forEach((input) => {
+            input.addEventListener("input", () => {
+                state.playing = false;
+                playBtn.textContent = "播放";
+                state.thetaDeg = Number(thetaInput.value);
+                state.a = Number(aInput.value);
+                state.b = Number(bInput.value);
+                syncInputs();
+                render();
+            });
+        });
+
+        playBtn.addEventListener("click", () => {
+            state.playing = !state.playing;
+            playBtn.textContent = state.playing ? "暂停" : "播放";
+        });
+
+        resetBtn.addEventListener("click", () => {
+            state.playing = false;
+            state.time = 0;
+            state.thetaDeg = 35;
+            state.a = 2.4;
+            state.b = 1.7;
+            playBtn.textContent = "播放";
+            syncInputs();
+            render();
+        });
+
+        window.addEventListener("resize", () => {
+            resizeCanvas();
+            render();
+        });
+
+        resizeCanvas();
+        syncInputs();
+        render();
+        requestAnimationFrame(tick);
+    </script>
+</body>
+</html>
